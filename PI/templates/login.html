@@ -8,25 +8,33 @@
     <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
 </head>
 
-<body>
+<body class="min-h-screen flex flex-col items-center justify-center bg-[#f4f7f6]">
     <div>
-        <fieldset class="fieldset bg-base-200 border-base-300 rounded-box w-xs border p-4">
-            <legend class="fieldset-legend">🧠PsicoCitas</legend>
+        <fieldset class="fieldset bg-base-200 bg-[#ffffff] border-base-300 rounded-box w-xs border p-4">
+            <legend class="fieldset-legend w-full text-center justify-center text-2xl font-bold text-[#2e9283]">🧠PsicoCitas</legend>
             
-            <label class="label">Gestiona tus citas con tu psicólogo</label>
+            <label class="label justify-center w-full text-[#9faab3]">Gestiona tus citas con tu psicólogo</label>
 
-            <div></div>
+            <div class="grid grid-cols-2 w-full bg-[#eef1f4] p-1.5 rounded-2xl">
+                <button
+                class="btn btn-sm h-10 bg-base-100 text-[#2e8b6b] font-semibold border-none shadow-xs rounded-lg">
+                    Inicar Sesión
+                </button>
+                <button class="btn btn-sm h-10 bg-transparent hover:bg-transparent text-base-content/50 font-medium border-none shadow-none rounded-lg">
+                    Registrarte
+                </button>
+            </div>
 
-            <label class="label">Correo Electronico</label>
-            <input type="email" class="input" placeholder="Correo Electronico" />
+            <label class="label text-[#9faab3] font-bold">Correo Electronico</label>
+            <input type="email" class="input input-bordered rounded-md" placeholder="Correo Electronico" />
 
-            <label class="label">Contraseña</label>
+            <label class="label text-[#9faab3] font-bold">Contraseña</label>
             <input type="password" class="input" placeholder="Contraseña" />
 
-            <label class="label-text text-success">¿Olvidaste tu contraseña?</label>
-            <button class="btn btn-success mt-4">Iniciar Sesión</button>
-            <label>¿No tienes cuenta? Regístrate</label>
-            <label class="label">Al registrarte aceptas los términos del servicio</label>
+            <label class="label-text text-[#2e9283]">¿Olvidaste tu contraseña?</label>
+            <button class="btn bg-[#2e9283] text-[#ffffff] rounded-lg mt-4">Iniciar Sesión</button>
+            <label class="label text-[#9faab3] justify-center w-full mt-4">¿No tienes cuenta? Regístrate</label>
+            <label class="label text-[#9faab3] justify-center w-full mt-4 mb-4">Al registrarte aceptas los términos del servicio</label>
         </fieldset>
     </div>
 </body>
