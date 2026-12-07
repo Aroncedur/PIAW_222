@@ -1,51 +1,171 @@
 <!DOCTYPE html>
-<html lang="es">
-
+<html lang="es" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Registro</title>
+    <title>Crear cuenta · PsicoCitas</title>
     <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
+<body class="bg-base-200 min-h-screen flex items-center justify-center p-4">
+    <div class="card bg-base-100 shadow-sm w-full max-w-md">
+        <div class="card-body items-center text-center gap-3">
+            <h1 class="card-title text-2xl font-bold text-primary">🧠 PsicoCitas</h1>
+            <p class="text-sm opacity-70">Crea tu cuenta</p>
 
-<body class="bg-base-200 min-h-screen flex items-center justify-center">
-    <div class="card bg-base-100 w-96 shadow-sm">
-        <div class="card-body">
-
-            <h1 class="text-2xl font-bold text-success text-center">🧠 PsicoCitas</h1>
-            <p class="text-center text-sm text-gray-500">Cuéntanos un poco sobre ti</p>
-
-            <ul class="steps w-full my-4">
-                <li class="step step-success" data-content="✓">Cuenta</li>
-                <li class="step step-success">Tus datos</li>
+            <ul class="steps w-full">
+                <li id="marca1" class="step step-primary">Cuenta</li>
+                <li id="marca2" class="step">Tus datos</li>
                 <li class="step">Listo</li>
             </ul>
 
-            <fieldset class="fieldset">
-                <label class="label">Teléfono</label>
-                <input type="tel" class="input w-full" value="442 123 4567" />
+            <form id="formRegistro" action="{{ url_for('registro') }}" method="POST" class="w-full text-left">
+                <fieldset id="paso1" class="fieldset w-full">
+                    <label class="label">Nombre(s)</label>
+                    <input type="text" name="nombre" value="{{ datos.get('nombre', '') }}" placeholder="Nombre"
+                        class="input input-secondary validator w-full" required minlength="2" maxlength="30"
+                        pattern="[A-Za-zÁÉÍÓÚÜáéíóúüÑñ ]{2,30}"
+                        title="De 2 a 30 letras. No se permiten números ni símbolos." />
+                    <p class="validator-hint text-error text-xs">
+                        De 2 a 30 letras, sin numeros ni simbolos
+                    </p>
 
-                <label class="label">Fecha de nacimiento</label>
-                <input type="date" class="input w-full" />
+                    <label class="label">Apellido paterno</label>
+                    <input type="text" name="apellido_p" value="{{ datos.get('apellido_p', '') }}"
+                        placeholder="Apellido paterno" class="input input-secondary validator w-full" required
+                        minlength="2" maxlength="30" pattern="[A-Za-zÁÉÍÓÚÜáéíóúüÑñ ]{2,30}"
+                        title="De 2 a 30 letras. No se permiten números ni símbolos." />
+                    <p class="validator-hint text-error text-xs">
+                        De 2 a 30 letras, sin numeros ni simbolos
+                    </p>
 
-                <label class="label">Contacto de emergencia (opcional)</label>
-                <input type="text" class="input w-full" placeholder="Nombre y teléfono" />
-            </fieldset>
+                    <label class="label">Apellido materno (opcional)</label>
+                    <input type="text" name="apellido_m" value="{{ datos.get('apellido_m', '') }}"
+                        placeholder="Apellido materno" class="input input-secondary validator w-full" minlength="2"
+                        maxlength="30" pattern="[A-Za-zÁÉÍÓÚÜáéíóúüÑñ ]{2,30}"
+                        title="De 2 a 30 letras. No se permiten números ni símbolos." />
+                    <p class="validator-hint text-error text-xs">
+                        De 2 a 30 letras, sin numeros ni simbolos
+                    </p>
 
-            <label class="label mt-4">
-                <input type="checkbox" class="checkbox checkbox-success checkbox-sm" checked />
-                Acepto los términos y el aviso de privacidad
-            </label>
+                    <label class="label">Correo electronico</label>
+                    <input type="email" name="correo" value="{{ datos.get('correo', '') }}" placeholder="Correo"
+                        class="input input-secondary validator w-full" required maxlength="100"
+                        title="Escribe un correo válido" />
+                    <p class="validator-hint text-error text-xs">
+                        Escribe un correo valido
+                    </p>
 
-            <div class="flex gap-2 mt-4">
-                <button class="btn btn-outline">Atrás</button>
-                <button class="btn btn-success text-white flex-1">Crear cuenta</button>
-            </div>
+                    <label class="label">Contraseña</label>
+                    <input type="password" id="password" name="password" placeholder="Contraseña"
+                        class="input input-secondary validator w-full" required minlength="8" maxlength="64"
+                        pattern="(?=.*\d)(?=.*[A-Za-z]).{8,}" title="Mínimo 8 caracteres, con una letra y un número" />
+                    <p class="validator-hint text-error text-xs">
+                        Minimo 8 caracteres, con una letra y un numero
+                    </p>
 
-            <p class="text-center text-xs text-gray-500 mt-4">Tus datos solo los verá tu psicólogo</p>
+                    <label class="label">Confirmar contraseña</label>
+                    <input type="password" id="confirmar" name="confirmar" placeholder="Repite la contraseña"
+                        class="input input-secondary validator w-full" required minlength="8" maxlength="64"
+                        title="Las contraseñas deben coincidir" />
+                    <p class="validator-hint text-error text-xs">
+                        Las contraseñas deben coincidir
+                    </p>
+
+                    <button type="button" class="btn btn-primary w-full mt-2" onclick="continuar()">Continuar</button>
+                </fieldset>
+
+                <fieldset id="paso2" class="fieldset w-full hidden">
+                    <label class="label">Teléfono</label>
+                    <input type="tel" name="telefono" value="{{ datos.get('telefono', '') }}" placeholder="442 123 4567"
+                        class="input input-secondary validator w-full" required pattern="[0-9 ]{10,14}"
+                        title="Escribe tu teléfono a 10 dígitos" />
+                    <p class="validator-hint text-error text-xs">
+                        Escribe tu telefono a 10 dígitos
+                    </p>
+
+                    <label class="label">Fecha de nacimiento</label>
+                    <input type="date" name="fecha_nacimiento" value="{{ datos.get('fecha_nacimiento', '') }}"
+                        class="input input-secondary validator w-full" required min="1900-01-01"
+                        max="{{ fecha_max_nacimiento }}" title="Debes ser mayor de edad" />
+                    <p class="validator-hint text-error text-xs">
+                        Debes ser mayor de edad (18 años o más)
+                    </p>
+
+                    <label class="label">Contacto de emergencia (opcional)</label>
+                    <input type="text" name="contacto_emergencia" value="{{ datos.get('contacto_emergencia', '') }}"
+                        placeholder="Nombre y teléfono" class="input input-secondary validator w-full"
+                        maxlength="100" />
+                    <p class="validator-hint text-error text-xs">
+                        Maximo 100 caracteres
+                    </p>
+
+                    <label class="label cursor-pointer justify-start gap-2">
+                        <input type="checkbox" name="acepto" class="checkbox checkbox-secondary" required />
+                        Acepto los terminos y el aviso de privacidad
+                    </label>
+
+                    <div class="flex gap-2 mt-2">
+                        <button type="button" class="btn" onclick="volver()">Atras</button>
+                        <button type="submit" class="btn btn-primary flex-1">Crear cuenta</button>
+                    </div>
+                    <p class="text-center text-xs opacity-60 mt-2">Tus datos solo los verá tu psicologo</p>
+                </fieldset>
+            </form>
+
+            <p class="text-sm">
+                ¿Ya tienes cuenta?
+                <a class="link link-primary" href="{{ url_for('login') }}">Inicia sesion</a>
+            </p>
         </div>
     </div>
+
+    {% include '_mensajes.html' %}
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script>
+        const paso1 =document.getElementById("paso1");
+        const paso2 = document.getElementById("paso2");
+        const marca2= document.getElementById("marca2");
+        const password = document.getElementById("password");
+        const confirmar =document.getElementById("confirmar");
+
+        function revisarContrasenas(){
+            if(confirmar.value !== password.value) {
+                confirmar.setCustomValidity("Las contraseñas no coinciden");
+            } else {
+                confirmar.setCustomValidity("");
+            }
+        }
+
+        password.addEventListener("input", revisarContrasenas);
+        confirmar.addEventListener("input", revisarContrasenas);
+
+        function continuar() {
+            revisarContrasenas();
+            const campos = paso1.querySelectorAll("input");
+            for(let i = 0; i < campos.length; i++) {
+                if(!campos[i].reportValidity()){
+                    return;
+                }
+            }
+            paso1.classList.add("hidden");
+            paso2.classList.remove("hidden");
+            marca2.classList.add("step-primary");
+        }
+
+        function volver(){
+            paso2.classList.add("hidden");
+            paso1.classList.remove("hidden");
+            marca2.classList.remove("step-primary");
+        }
+
+        document.getElementById("formRegistro").addEventListener("keydown", function (e){
+            if(e.key ==="Enter"&& !paso1.classList.contains("hidden")) {
+                e.preventDefault();
+                continuar();
+            }
+        });
+    </script>
 </body>
-<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 
 </html>
