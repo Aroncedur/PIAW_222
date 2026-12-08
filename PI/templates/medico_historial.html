@@ -1,0 +1,62 @@
+{% extends 'base_panel.html' %}
+{% from '_macros.html' import badge_estatus %}
+
+{% block title %}Historial del paciente{% endblock %}
+{% block titulo_pagina %}Historial del paciente{% endblock %}
+
+{% block content %}
+<div class="card bg-base-100 shadow-sm mb-4">
+    <div class="card-body">
+        <h2 class="card-title">{{ paciente[0] }} {{ paciente[1] }} {{ paciente[2] }}</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
+            <p><strong>Correo:</strong> {{ paciente[3] }}</p>
+            <p><strong>Teléfono:</strong> {{ paciente[4] or '—' }}</p>
+            <p><strong>Fecha de nacimiento:</strong> {{ paciente[5] or '—' }}</p>
+            <p><strong>Contacto de emergencia:</strong> {{ paciente[6] or '—' }}</p>
+        </div>
+        <div class="card-actions">
+            <a class="btn btn-sm btn-outline" href="{{ url_for('medico_pacientes') }}">← Volver a mis pacientes</a>
+        </div>
+    </div>
+</div>
+
+<div class="card bg-base-100 shadow-sm">
+    <div class="card-body">
+        <h2 class="card-title">Historial de citas</h2>
+
+        <div class="overflow-x-auto">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Hora</th>
+                        <th>Modalidad</th>
+                        <th>Motivo</th>
+                        <th>Estatus</th>
+                        <th>Notas</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for h in historial %}
+                    <tr>
+                        <td>{{ h[0] }}</td>
+                        <td>{{ h[1] }}</td>
+                        <td>{{ h[2] }}</td>
+                        <td>{{ h[3] }}</td>
+                        <td>{{ badge_estatus(h[4]) }}</td>
+                        <td>
+                            {% if h[7] %}<strong>Nota de sesión:</strong> {{ h[7] }}{% endif %}
+                            {% if h[5] == 3 and h[6] %}<strong>Motivo del rechazo:</strong> {{ h[6] }}{% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center opacity-70">No hay citas registradas con este paciente.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
