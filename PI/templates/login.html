@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="es" data-theme="light">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,11 +8,12 @@
     <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
+
 <body class="bg-base-200 min-h-screen flex items-center justify-center p-4">
     <div class="card bg-base-100 shadow-sm w-full max-w-md">
         <div class="card-body items-center text-center gap-3">
             <h1 class="card-title text-2xl font-bold text-primary">🧠 PsicoCitas</h1>
-            <p class="text-sm opacity-70">Gestiona tus citas con tu psicologo</p>
+            <p class="text-sm opacity-70">Gestiona tus citas con tu psicólogo</p>
 
             <div role="tablist" class="tabs tabs-box w-full">
                 <a role="tab" class="tab tab-active flex-1" href="{{ url_for('login') }}">Iniciar sesión</a>
@@ -25,7 +27,7 @@
                         class="input input-secondary validator w-full" required maxlength="100"
                         title="Escribe un correo válido" />
                     <p class="validator-hint text-error text-xs">
-                        Escribe un correo valido
+                        Escribe un correo válido
                     </p>
 
                     <label class="label">Contraseña</label>
@@ -44,13 +46,14 @@
 
             <p class="text-sm">
                 ¿No tienes cuenta?
-                <a class="link link-primary" href="{{ url_for('registro') }}">Registrate</a>
+                <a class="link link-primary" href="{{ url_for('registro') }}">Regístrate</a>
             </p>
-            <p class="text-xs opacity-60">Al registrarte aceptas los terminos del servicio</p>
+            <p class="text-xs opacity-60">Al registrarte aceptas los términos del servicio</p>
         </div>
     </div>
 
     {% include '_mensajes.html' %}
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 </body>
+
 </html>

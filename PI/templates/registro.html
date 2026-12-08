@@ -27,7 +27,7 @@
                         pattern="[A-Za-zÁÉÍÓÚÜáéíóúüÑñ ]{2,30}"
                         title="De 2 a 30 letras. No se permiten números ni símbolos." />
                     <p class="validator-hint text-error text-xs">
-                        De 2 a 30 letras, sin numeros ni simbolos
+                        De 2 a 30 letras, sin números ni símbolos
                     </p>
 
                     <label class="label">Apellido paterno</label>
@@ -36,7 +36,7 @@
                         minlength="2" maxlength="30" pattern="[A-Za-zÁÉÍÓÚÜáéíóúüÑñ ]{2,30}"
                         title="De 2 a 30 letras. No se permiten números ni símbolos." />
                     <p class="validator-hint text-error text-xs">
-                        De 2 a 30 letras, sin numeros ni simbolos
+                        De 2 a 30 letras, sin números ni símbolos
                     </p>
 
                     <label class="label">Apellido materno (opcional)</label>
@@ -45,15 +45,15 @@
                         maxlength="30" pattern="[A-Za-zÁÉÍÓÚÜáéíóúüÑñ ]{2,30}"
                         title="De 2 a 30 letras. No se permiten números ni símbolos." />
                     <p class="validator-hint text-error text-xs">
-                        De 2 a 30 letras, sin numeros ni simbolos
+                        De 2 a 30 letras, sin números ni símbolos
                     </p>
 
-                    <label class="label">Correo electronico</label>
+                    <label class="label">Correo electrónico</label>
                     <input type="email" name="correo" value="{{ datos.get('correo', '') }}" placeholder="Correo"
                         class="input input-secondary validator w-full" required maxlength="100"
                         title="Escribe un correo válido" />
                     <p class="validator-hint text-error text-xs">
-                        Escribe un correo valido
+                        Escribe un correo válido
                     </p>
 
                     <label class="label">Contraseña</label>
@@ -61,7 +61,7 @@
                         class="input input-secondary validator w-full" required minlength="8" maxlength="64"
                         pattern="(?=.*\d)(?=.*[A-Za-z]).{8,}" title="Mínimo 8 caracteres, con una letra y un número" />
                     <p class="validator-hint text-error text-xs">
-                        Minimo 8 caracteres, con una letra y un numero
+                        Mínimo 8 caracteres, con una letra y un número
                     </p>
 
                     <label class="label">Confirmar contraseña</label>
@@ -78,10 +78,10 @@
                 <fieldset id="paso2" class="fieldset w-full hidden">
                     <label class="label">Teléfono</label>
                     <input type="tel" name="telefono" value="{{ datos.get('telefono', '') }}" placeholder="442 123 4567"
-                        class="input input-secondary validator w-full" required pattern="[0-9 ]{10,14}"
+                        pattern="\d{3} ?\d{3} ?\d{4}" class="input input-secondary validator w-full" required pattern="[0-9 ]{10,14}"
                         title="Escribe tu teléfono a 10 dígitos" />
                     <p class="validator-hint text-error text-xs">
-                        Escribe tu telefono a 10 dígitos
+                        Escribe tu teléfono a 10 dígitos
                     </p>
 
                     <label class="label">Fecha de nacimiento</label>
@@ -97,25 +97,25 @@
                         placeholder="Nombre y teléfono" class="input input-secondary validator w-full"
                         maxlength="100" />
                     <p class="validator-hint text-error text-xs">
-                        Maximo 100 caracteres
+                        Máximo 100 caracteres
                     </p>
 
                     <label class="label cursor-pointer justify-start gap-2">
                         <input type="checkbox" name="acepto" class="checkbox checkbox-secondary" required />
-                        Acepto los terminos y el aviso de privacidad
+                        Acepto los términos y el aviso de privacidad
                     </label>
 
                     <div class="flex gap-2 mt-2">
-                        <button type="button" class="btn" onclick="volver()">Atras</button>
+                        <button type="button" class="btn" onclick="volver()">Atrás</button>
                         <button type="submit" class="btn btn-primary flex-1">Crear cuenta</button>
                     </div>
-                    <p class="text-center text-xs opacity-60 mt-2">Tus datos solo los verá tu psicologo</p>
+                    <p class="text-center text-xs opacity-60 mt-2">Tus datos solo los verá tu psicólogo</p>
                 </fieldset>
             </form>
 
             <p class="text-sm">
                 ¿Ya tienes cuenta?
-                <a class="link link-primary" href="{{ url_for('login') }}">Inicia sesion</a>
+                <a class="link link-primary" href="{{ url_for('login') }}">Inicia sesión</a>
             </p>
         </div>
     </div>
@@ -123,14 +123,14 @@
     {% include '_mensajes.html' %}
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <script>
-        const paso1 =document.getElementById("paso1");
+        const paso1 = document.getElementById("paso1");
         const paso2 = document.getElementById("paso2");
-        const marca2= document.getElementById("marca2");
+        const marca2 = document.getElementById("marca2");
         const password = document.getElementById("password");
-        const confirmar =document.getElementById("confirmar");
+        const confirmar = document.getElementById("confirmar");
 
-        function revisarContrasenas(){
-            if(confirmar.value !== password.value) {
+        function revisarContrasenas() {
+            if (confirmar.value !== password.value) {
                 confirmar.setCustomValidity("Las contraseñas no coinciden");
             } else {
                 confirmar.setCustomValidity("");
@@ -143,8 +143,8 @@
         function continuar() {
             revisarContrasenas();
             const campos = paso1.querySelectorAll("input");
-            for(let i = 0; i < campos.length; i++) {
-                if(!campos[i].reportValidity()){
+            for (let i = 0; i < campos.length; i++) {
+                if (!campos[i].reportValidity()) {
                     return;
                 }
             }
@@ -153,19 +153,18 @@
             marca2.classList.add("step-primary");
         }
 
-        function volver(){
+        function volver() {
             paso2.classList.add("hidden");
             paso1.classList.remove("hidden");
             marca2.classList.remove("step-primary");
         }
 
-        document.getElementById("formRegistro").addEventListener("keydown", function (e){
-            if(e.key ==="Enter"&& !paso1.classList.contains("hidden")) {
+        document.getElementById("formRegistro").addEventListener("keydown", function (e) {
+            if (e.key === "Enter" && !paso1.classList.contains("hidden")) {
                 e.preventDefault();
                 continuar();
             }
         });
     </script>
 </body>
-
 </html>

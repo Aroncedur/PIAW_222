@@ -7,6 +7,7 @@
     <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
+
 <body class="bg-base-200 min-h-screen flex items-center justify-center p-4">
     <div class="card bg-base-100 shadow-sm w-full max-w-md">
         <div class="card-body items-center text-center gap-3">
@@ -21,10 +22,10 @@
 
             <div class="text-center">
                 <p class="text-5xl">✅</p>
-                <h2 class="card-title justify-center text-xl font-bold mt-2">¡Tu cuenta esta lista!</h2>
+                <h2 class="card-title justify-center text-xl font-bold mt-2">¡Tu cuenta está lista!</h2>
                 <p class="text-sm opacity-70 mt-2">
-                    Se registro la cuenta <strong>{{ correo }}</strong>.<br>
-                    Ya puedes iniciar sesión.
+                    Registramos la cuenta <strong>{{ correo }}</strong>.<br>
+                    Ya puedes iniciar sesión con tu correo y tu contraseña.
                 </p>
                 <a href="{{ url_for('login') }}" class="btn btn-primary w-full mt-4">Ir a iniciar sesión</a>
             </div>
