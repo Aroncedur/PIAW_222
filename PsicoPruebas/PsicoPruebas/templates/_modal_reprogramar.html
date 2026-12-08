@@ -1,0 +1,77 @@
+<dialog id="modalReprogramar" class="modal">
+    <div class="modal-box">
+        <h3 class="card-title text-lg mb-2">Reprogramar cita</h3>
+        <p class="text-sm opacity-70 mb-2" id="textoReprogramar"></p>
+
+        <form id="formReprogramar" action="" method="POST">
+            <input type="hidden" id="origenReprogramar" name="origen" value="{{ origen_pagina }}" />
+            <fieldset class="fieldset w-full">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="label">Nueva fecha</label>
+                        <input type="date" id="nuevaFecha" name="nueva_fecha" min="{{ manana }}" max="{{ fecha_max }}"
+                            class="input input-secondary validator w-full" required
+                            title="Elige un día de lunes a viernes, desde mañana" />
+                        <p class="validator-hint text-error text-xs">
+                            Elige un día de lunes a viernes, desde mañana
+                        </p>
+                    </div>
+                    <div>
+                        <label class="label">Nueva hora</label>
+                        <select name="nueva_hora" class="select select-secondary validator w-full" required
+                            title="Selecciona una hora">
+                            <option value="" disabled selected>--:--</option>
+                            {% for h in horarios %}
+                            <option value="{{ h }}">{{ h }}</option>
+                            {% endfor %}
+                        </select>
+                        <p class="validator-hint text-error text-xs">
+                            Selecciona una hora
+                        </p>
+                    </div>
+                </div>
+
+                <label class="label">Nota para el paciente (opcional)</label>
+                <textarea name="nota" rows="3" placeholder="Escribe un mensaje"
+                    class="textarea textarea-secondary validator w-full" maxlength="300"
+                    title="Máximo 300 caracteres"></textarea>
+                <p class="validator-hint text-error text-xs">
+                    Máximo 300 caracteres
+                </p>
+            </fieldset>
+
+            <div class="modal-action">
+                <button class="btn" type="button"
+                    onclick="document.getElementById('modalReprogramar').close()">Cancelar</button>
+                <button class="btn btn-primary" type="submit">Reprogramar</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<script>
+    const origenInicial = document.getElementById("origenReprogramar").value;
+
+    function abrirReprogramar(boton) {
+        const form = document.getElementById("formReprogramar");
+        form.reset();
+        form.action = boton.dataset.accion;
+        document.getElementById("origenReprogramar").value = boton.dataset.origen || origenInicial;
+        document.getElementById("textoReprogramar").textContent =
+            "Propón una nueva fecha para la cita de " + boton.dataset.paciente + " (" + boton.dataset.fecha + ", " + boton.dataset.hora + ").";
+        document.getElementById("modalReprogramar").showModal();
+    }
+
+    document.getElementById("nuevaFecha").addEventListener("input", function () {
+        if (this.value === "") {
+            this.setCustomValidity("");
+            return;
+        }
+        const dia = new Date(this.value + "T00:00:00").getDay();
+        if (dia === 0 || dia === 6) {
+            this.setCustomValidity("Solo se atiende de lunes a viernes");
+        } else {
+            this.setCustomValidity("");
+        }
+    });
+</script>

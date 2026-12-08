@@ -1,0 +1,236 @@
+{% extends 'base_panel.html' %}
+
+{% block title %}Usuarios{% endblock %}
+{% block titulo_pagina %}Usuarios{% endblock %}
+
+{% block content %}
+<div class="stats stats-vertical lg:stats-horizontal shadow w-full mb-4 bg-base-100">
+    <div class="stat">
+        <div class="stat-title">Usuarios registrados</div>
+        <div class="stat-value text-primary">{{ total_usuarios }}</div>
+    </div>
+    <div class="stat">
+        <div class="stat-title">Pacientes</div>
+        <div class="stat-value">{{ total_pacientes }}</div>
+    </div>
+    <div class="stat">
+        <div class="stat-title">Médicos</div>
+        <div class="stat-value">{{ total_medicos }}</div>
+    </div>
+    <div class="stat">
+        <div class="stat-title">Citas registradas</div>
+        <div class="stat-value">{{ total_citas }}</div>
+        <div class="stat-desc">{{ total_pendientes }} pendientes de respuesta</div>
+    </div>
+</div>
+
+<dialog id="modalUsuario" class="modal">
+    <div class="modal-box">
+        <h3 class="card-title text-lg mb-2" id="tituloModalUsuario">Nuevo usuario</h3>
+
+        <form action="{{ url_for('admin_guardar') }}" method="POST">
+            <input type="hidden" id="id_usuario" name="id_usuario" value="" />
+            <fieldset class="fieldset w-full">
+                <label class="label">Nombre(s)</label>
+                <input type="text" id="nombre" name="nombre" placeholder="Nombre"
+                    class="input input-secondary validator w-full" required minlength="2" maxlength="30"
+                    pattern="[A-Za-zÁÉÍÓÚÜáéíóúüÑñ ]{2,30}"
+                    title="De 2 a 30 letras. No se permiten números ni símbolos." />
+                <p class="validator-hint text-error text-xs">
+                    De 2 a 30 letras, sin números ni símbolos
+                </p>
+
+                <label class="label">Apellido paterno</label>
+                <input type="text" id="apellido_p" name="apellido_p" placeholder="Apellido paterno"
+                    class="input input-secondary validator w-full" required minlength="2" maxlength="30"
+                    pattern="[A-Za-zÁÉÍÓÚÜáéíóúüÑñ ]{2,30}"
+                    title="De 2 a 30 letras. No se permiten números ni símbolos." />
+                <p class="validator-hint text-error text-xs">
+                    De 2 a 30 letras, sin números ni símbolos
+                </p>
+
+                <label class="label">Apellido materno (opcional)</label>
+                <input type="text" id="apellido_m" name="apellido_m" placeholder="Apellido materno"
+                    class="input input-secondary validator w-full" minlength="2" maxlength="30"
+                    pattern="[A-Za-zÁÉÍÓÚÜáéíóúüÑñ ]{2,30}"
+                    title="De 2 a 30 letras. No se permiten números ni símbolos." />
+                <p class="validator-hint text-error text-xs">
+                    De 2 a 30 letras, sin números ni símbolos
+                </p>
+
+                <label class="label">Correo electrónico</label>
+                <input type="email" id="correo" name="correo" placeholder="Correo"
+                    class="input input-secondary validator w-full" required maxlength="100"
+                    title="Escribe un correo válido" />
+                <p class="validator-hint text-error text-xs">
+                    Escribe un correo válido
+                </p>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="label">Rol</label>
+                        <select id="id_rol" name="id_rol" class="select select-secondary validator w-full" required
+                            title="Selecciona un rol">
+                            {% for r in roles %}
+                            <option value="{{ r[0] }}">{{ r[1] }}</option>
+                            {% endfor %}
+                        </select>
+                        <p class="validator-hint text-error text-xs">
+                            Selecciona un rol
+                        </p>
+                    </div>
+                    <div>
+                        <label class="label">Estado</label>
+                        <select id="activo" name="activo" class="select select-secondary validator w-full" required
+                            title="Selecciona el estado">
+                            <option value="1">Activo</option>
+                            <option value="0">Inactivo</option>
+                        </select>
+                        <p class="validator-hint text-error text-xs">
+                            Selecciona el estado
+                        </p>
+                    </div>
+                </div>
+                <p class="text-xs opacity-70 hidden" id="avisoPropio">No puedes cambiar tu propio rol ni desactivar tu
+                    cuenta.</p>
+
+                <label class="label" id="etiquetaPassword">Contraseña temporal</label>
+                <input type="password" id="password" name="password" placeholder="Contraseña temporal"
+                    class="input input-secondary validator w-full" minlength="8" maxlength="64"
+                    pattern="(?=.*\d)(?=.*[A-Za-z]).{8,}" autocomplete="new-password"
+                    title="Mínimo 8 caracteres, con una letra y un número" />
+                <p class="validator-hint text-error text-xs">
+                    Mínimo 8 caracteres, con una letra y un número
+                </p>
+            </fieldset>
+
+            <div class="modal-action">
+                <button class="btn" type="button"
+                    onclick="document.getElementById('modalUsuario').close()">Cancelar</button>
+                <button class="btn btn-primary" type="submit">Guardar usuario</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<div class="card bg-base-100 shadow-sm">
+    <div class="card-body">
+        <div class="flex items-center justify-between">
+            <h2 class="card-title">Gestión de usuarios</h2>
+            <button class="btn btn-primary" onclick="abrirModalNuevo()">+ Nuevo usuario</button>
+        </div>
+
+        <form action="{{ url_for('admin_usuarios') }}" method="GET">
+            <label class="label">Filtrar por rol</label>
+            <select name="rol" class="select select-secondary select-sm" onchange="this.form.submit()">
+                <option value="">Todos</option>
+                {% for r in roles %}
+                <option value="{{ r[0] }}" {% if filtro==r[0]|string %}selected{% endif %}>{{ r[1] }}</option>
+                {% endfor %}
+            </select>
+        </form>
+
+        <div class="overflow-x-auto">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Correo</th>
+                        <th>Rol</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in usuarios %}
+                    <tr>
+                        <td>{{ u[1] }} {{ u[2] }} {{ u[3] }}</td>
+                        <td>{{ u[4] }}</td>
+                        <td>{{ u[5] }}</td>
+                        <td>
+                            {% if u[6] == 1 %}
+                            <span class="badge badge-success">Activo</span>
+                            {% else %}
+                            <span class="badge badge-neutral">Inactivo</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="flex gap-2">
+                                <button class="btn btn-sm btn-outline" type="button" data-id="{{ u[0] }}"
+                                    data-nombre="{{ u[1] }}" data-apellido-p="{{ u[2] }}" data-apellido-m="{{ u[3] }}"
+                                    data-correo="{{ u[4] }}" data-rol="{{ u[7] }}" data-activo="{{ u[6] }}"
+                                    data-propio="{{ 1 if u[0] == session['id_usuario'] else 0 }}"
+                                    onclick="abrirModalEditar(this)">Editar</button>
+
+                                {% if u[0] != session['id_usuario'] %}
+                                <form action="{{ url_for('admin_estado', id_usuario=u[0]) }}" method="POST">
+                                    {% if u[6] == 1 %}
+                                    <button class="btn btn-sm btn-outline btn-error" type="button"
+                                        onclick="confirmarEnvio(this.form, '¿Desactivar esta cuenta?', 'La persona ya no podrá iniciar sesión, pero su historial de citas se conserva.', 'Sí, desactivar')">Desactivar</button>
+                                    {% else %}
+                                    <button class="btn btn-sm btn-outline btn-success" type="submit">Activar</button>
+                                    {% endif %}
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center opacity-70">No hay usuarios para mostrar.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const modal = document.getElementById("modalUsuario");
+
+    function abrirModalNuevo() {
+        document.getElementById("tituloModalUsuario").textContent = "Nuevo usuario";
+        document.getElementById("id_usuario").value = "";
+        document.getElementById("nombre").value = "";
+        document.getElementById("apellido_p").value = "";
+        document.getElementById("apellido_m").value = "";
+        document.getElementById("correo").value = "";
+        document.getElementById("id_rol").selectedIndex = 0;
+        document.getElementById("activo").value = "1";
+        document.getElementById("password").value = "";
+        document.getElementById("password").required = true;
+        document.getElementById("password").placeholder = "Contraseña temporal";
+        document.getElementById("etiquetaPassword").textContent = "Contraseña temporal";
+        document.getElementById("id_rol").disabled = false;
+        document.getElementById("activo").disabled = false;
+        document.getElementById("avisoPropio").classList.add("hidden");
+        modal.showModal();
+    }
+
+    function abrirModalEditar(boton) {
+        document.getElementById("tituloModalUsuario").textContent = "Editar usuario";
+        document.getElementById("id_usuario").value = boton.dataset.id;
+        document.getElementById("nombre").value = boton.dataset.nombre;
+        document.getElementById("apellido_p").value = boton.dataset.apellidoP;
+        document.getElementById("apellido_m").value = boton.dataset.apellidoM;
+        document.getElementById("correo").value = boton.dataset.correo;
+        document.getElementById("id_rol").value = boton.dataset.rol;
+        document.getElementById("activo").value = boton.dataset.activo;
+        document.getElementById("password").value = "";
+        document.getElementById("password").required = false;
+        document.getElementById("password").placeholder = "Déjala vacía para no cambiarla";
+        document.getElementById("etiquetaPassword").textContent = "Nueva contraseña (opcional)";
+
+        const esPropio = boton.dataset.propio === "1";
+        document.getElementById("id_rol").disabled = esPropio;
+        document.getElementById("activo").disabled = esPropio;
+        if (esPropio) {
+            document.getElementById("avisoPropio").classList.remove("hidden");
+        } else {
+            document.getElementById("avisoPropio").classList.add("hidden");
+        }
+        modal.showModal();
+    }
+</script>
+{% endblock %}

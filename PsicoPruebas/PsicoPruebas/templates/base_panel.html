@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}PsicoCitas{% endblock %} · PsicoCitas</title>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+
+<body class="bg-base-200">
+    <div class="drawer lg:drawer-open">
+        <input id="menu-lateral" type="checkbox" class="drawer-toggle" />
+
+        <div class="drawer-content flex flex-col min-h-screen">
+            <div class="navbar bg-base-100 shadow-sm">
+                <div class="flex-none lg:hidden">
+                    <label for="menu-lateral" class="btn btn-square btn-ghost" aria-label="Abrir menú">☰</label>
+                </div>
+                <div class="flex-1">
+                    <span class="text-lg font-bold px-2">{% block titulo_pagina %}{% endblock %}</span>
+                </div>
+                <div class="flex-none">
+                    <span class="text-sm opacity-70 px-2">{{ session['nombre'] }} · {{ session['rol'] }}</span>
+                </div>
+            </div>
+
+            <main class="p-4 lg:p-6">
+                {% block content %}
+                {% endblock %}
+            </main>
+        </div>
+
+        <div class="drawer-side">
+            <label for="menu-lateral" aria-label="Cerrar menú" class="drawer-overlay"></label>
+            <ul class="menu bg-base-100 min-h-full w-64 p-4">
+                <li class="menu-title text-lg text-primary font-bold">🧠 PsicoCitas</li>
+
+                {% if session['rol'] == 'Usuario' %}
+                <li><a href="{{ url_for('usuario_citas') }}"
+                        class="{% if request.endpoint == 'usuario_citas' %}menu-active{% endif %}">Mis citas</a></li>
+                {% elif session['rol'] == 'Médico' %}
+                <li><a href="{{ url_for('medico_solicitudes') }}"
+                        class="{% if request.endpoint == 'medico_solicitudes' %}menu-active{% endif %}">Solicitudes</a>
+                </li>
+                <li><a href="{{ url_for('medico_agenda') }}"
+                        class="{% if request.endpoint == 'medico_agenda' %}menu-active{% endif %}">Agenda</a></li>
+                <li><a href="{{ url_for('medico_pacientes') }}"
+                        class="{% if request.endpoint in ('medico_pacientes', 'medico_historial') %}menu-active{% endif %}">Mis
+                        pacientes</a></li>
+                {% elif session['rol'] == 'Administrador' %}
+                <li><a href="{{ url_for('admin_usuarios') }}"
+                        class="{% if request.endpoint == 'admin_usuarios' %}menu-active{% endif %}">Usuarios</a></li>
+                {% endif %}
+
+                <li><a href="{{ url_for('perfil') }}"
+                        class="{% if request.endpoint == 'perfil' %}menu-active{% endif %}">Mi perfil</a></li>
+
+                <li class="mt-auto"><a href="{{ url_for('logout') }}">Cerrar sesión</a></li>
+            </ul>
+        </div>
+    </div>
+
+    {% include '_mensajes.html' %}
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script>
+        function confirmarEnvio(formulario, titulo, texto, textoBoton) {
+            Swal.fire({
+                title: titulo,
+                text: texto,
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonText: textoBoton,
+                cancelButtonText: "Volver"
+            }).then(function (resultado) {
+                if (resultado.isConfirmed) {
+                    formulario.submit();
+                }
+            });
+        }
+    </script>
+</body>
+
+</html>

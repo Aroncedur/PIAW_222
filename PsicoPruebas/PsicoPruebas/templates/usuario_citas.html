@@ -1,0 +1,172 @@
+{% extends 'base_panel.html' %}
+{% from '_macros.html' import badge_estatus %}
+
+{% block title %}Mis citas{% endblock %}
+{% block titulo_pagina %}Mis citas{% endblock %}
+
+{% block content %}
+<dialog id="modalSolicitar" class="modal">
+    <div class="modal-box">
+        <h3 class="card-title text-lg mb-2">Solicitar cita</h3>
+
+        <form action="{{ url_for('usuario_solicitar') }}" method="POST">
+            <fieldset class="fieldset w-full">
+                <label class="label">Médico</label>
+                <select name="id_medico" class="select select-secondary validator w-full" required
+                    title="Selecciona un psicólogo">
+                    <option value="" disabled selected>Selecciona un psicólogo</option>
+                    {% for m in medicos %}
+                    <option value="{{ m[0] }}">{{ m[1] }} {{ m[2] }} {{ m[3] }}</option>
+                    {% endfor %}
+                </select>
+                <p class="validator-hint text-error text-xs">
+                    Selecciona un psicólogo
+                </p>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="label">Fecha</label>
+                        <input type="date" id="fechaCita" name="fecha" min="{{ manana }}" max="{{ fecha_max }}"
+                            class="input select-secondary input-secondary validator w-full" required
+                            title="Elige un día de lunes a viernes, desde mañana" />
+                        <p class="validator-hint text-error text-xs">
+                            Elige un día de lunes a viernes, desde mañana
+                        </p>
+                    </div>
+                    <div>
+                        <label class="label">Hora</label>
+                        <select name="hora" class="select select-secondary validator w-full" required
+                            title="Selecciona una hora">
+                            <option value="" disabled selected>--:--</option>
+                            {% for h in horarios %}
+                            <option value="{{ h }}">{{ h }}</option>
+                            {% endfor %}
+                        </select>
+                        <p class="validator-hint text-error text-xs">
+                            Selecciona una hora
+                        </p>
+                    </div>
+                </div>
+
+                <label class="label">Modalidad</label>
+                <select name="modalidad" class="select select-secondary validator w-full" required
+                    title="Selecciona la modalidad">
+                    <option value="" disabled selected>Selecciona la modalidad</option>
+                    {% for mod in modalidades %}
+                    <option value="{{ mod }}">{{ mod }}</option>
+                    {% endfor %}
+                </select>
+                <p class="validator-hint text-error text-xs">
+                    Selecciona la modalidad
+                </p>
+
+                <label class="label">Motivo de la consulta</label>
+                <textarea name="motivo" rows="3" placeholder="Describe brevemente el motivo"
+                    class="textarea textarea-secondary validator w-full" required minlength="5" maxlength="300"
+                    title="Escribe de 5 a 300 caracteres"></textarea>
+                <p class="validator-hint text-error text-xs">
+                    Escribe de 5 a 300 caracteres
+                </p>
+            </fieldset>
+
+            <div class="modal-action">
+                <button class="btn" type="button"
+                    onclick="document.getElementById('modalSolicitar').close()">Cancelar</button>
+                <button class="btn btn-primary" type="submit">Enviar solicitud</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<div class="card bg-base-100 shadow-sm">
+    <div class="card-body">
+        <div class="flex items-center justify-between">
+            <h2 class="card-title">Historial de citas</h2>
+            {% if medicos %}
+            <button class="btn btn-primary" onclick="document.getElementById('modalSolicitar').showModal()">+ Solicitar
+                cita</button>
+            {% else %}
+            <button class="btn btn-primary" disabled>+ Solicitar cita</button>
+            {% endif %}
+        </div>
+
+        {% if not medicos %}
+        <div role="alert" class="alert alert-warning alert-soft">
+            <span>Por ahora no hay psicólogos disponibles para agendar. Intenta más tarde.</span>
+        </div>
+        {% endif %}
+
+        <div class="overflow-x-auto">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Médico</th>
+                        <th>Fecha</th>
+                        <th>Hora</th>
+                        <th>Modalidad</th>
+                        <th>Motivo</th>
+                        <th>Estatus</th>
+                        <th>Detalle</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in citas %}
+                    <tr>
+                        <td>{{ c[1] }} {{ c[2] }} {{ c[3] }}</td>
+                        <td>{{ c[4] }}</td>
+                        <td>{{ c[5] }}</td>
+                        <td>{{ c[6] }}</td>
+                        <td>{{ c[7] }}</td>
+                        <td>{{ badge_estatus(c[8]) }}</td>
+                        <td>
+                            {% if c[9] == 3 %}
+                            <strong>Motivo del rechazo:</strong> {{ c[10] }}
+                            {% elif c[9] == 4 %}
+                            <strong>Nueva fecha propuesta:</strong> {{ c[11] }} a las {{ c[12] }}
+                            {% if c[13] %}<br><strong>Nota del médico:</strong> {{ c[13] }}{% endif %}
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="flex gap-2">
+                                {% if c[9] == 4 %}
+                                <form action="{{ url_for('usuario_aceptar', id_cita=c[0]) }}" method="POST">
+                                    <button class="btn btn-sm btn-success" type="submit">Aceptar</button>
+                                </form>
+                                {% endif %}
+                                {% if c[9] in (1, 2, 4) %}
+                                <form action="{{ url_for('usuario_cancelar', id_cita=c[0]) }}" method="POST">
+                                    <button class="btn btn-sm btn-outline" type="button"
+                                        onclick="confirmarEnvio(this.form, '¿Cancelar la cita?', 'La cita quedará con estatus Cancelada.', 'Sí, cancelar')">Cancelar</button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center opacity-70">Aún no tienes citas. Usa el botón «Solicitar
+                            cita».</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById("fechaCita").addEventListener("input", function () {
+        if (this.value === "") {
+            this.setCustomValidity("");
+            return;
+        }
+        const dia = new Date(this.value + "T00:00:00").getDay();
+        if (dia === 0 || dia === 6) {
+            this.setCustomValidity("Solo se atiende de lunes a viernes");
+        } else {
+            this.setCustomValidity("");
+        }
+    });
+</script>
+{% endblock %}
