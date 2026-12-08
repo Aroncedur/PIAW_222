@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Error {{ codigo }} · PsicoCitas</title>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+
+<body class="bg-base-200 min-h-screen flex items-center justify-center p-4">
+    <div class="card bg-base-100 shadow-sm w-full max-w-md">
+        <div class="card-body items-center text-center gap-3">
+            <h1 class="card-title text-2xl font-bold text-primary">🧠 PsicoCitas</h1>
+            <p class="text-5xl font-bold text-primary">{{ codigo }}</p>
+            <p class="text-sm opacity-80">{{ mensaje }}</p>
+            <a href="{{ url_for('home') }}" class="btn btn-primary w-full mt-2">Volver al inicio</a>
+        </div>
+    </div>
+
+    {% include '_mensajes.html' %}
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</body>
+
+</html>

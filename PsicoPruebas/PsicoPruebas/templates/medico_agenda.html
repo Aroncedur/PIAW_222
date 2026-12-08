@@ -1,0 +1,99 @@
+{% extends 'base_panel.html' %}
+
+{% block title %}Agenda{% endblock %}
+{% block titulo_pagina %}Agenda{% endblock %}
+
+{% block content %}
+<dialog id="modalRealizada" class="modal">
+    <div class="modal-box">
+        <h3 class="card-title text-lg mb-2">Marcar cita como realizada</h3>
+        <p class="text-sm opacity-70 mb-2" id="textoRealizada"></p>
+
+        <form id="formRealizada" action="" method="POST">
+            <fieldset class="fieldset w-full">
+                <label class="label">Nota de la sesión (opcional, solo la ves tú)</label>
+                <textarea name="nota_sesion" rows="4"
+                    placeholder="Observaciones, evolución, tareas para la siguiente sesión"
+                    class="textarea textarea-secondary validator w-full" maxlength="500"
+                    title="Máximo 500 caracteres"></textarea>
+                <p class="validator-hint text-error text-xs">
+                    Máximo 500 caracteres
+                </p>
+            </fieldset>
+
+            <div class="modal-action">
+                <button class="btn" type="button"
+                    onclick="document.getElementById('modalRealizada').close()">Cancelar</button>
+                <button class="btn btn-primary" type="submit">Guardar</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+{% set origen_pagina = 'agenda' %}
+{% include '_modal_reprogramar.html' %}
+
+<div class="card bg-base-100 shadow-sm">
+    <div class="card-body">
+        <h2 class="card-title">Mis citas aprobadas</h2>
+
+        <div class="overflow-x-auto">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Hora</th>
+                        <th>Paciente</th>
+                        <th>Modalidad</th>
+                        <th>Motivo</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in agenda %}
+                    <tr>
+                        <td>{{ a[5] }}</td>
+                        <td>{{ a[6] }}</td>
+                        <td>
+                            <a class="link link-primary" href="{{ url_for('medico_historial', id_paciente=a[1]) }}">{{
+                                a[2] }} {{ a[3] }} {{ a[4] }}</a>
+                        </td>
+                        <td>{{ a[7] }}</td>
+                        <td>{{ a[8] }}</td>
+                        <td>
+                            <div class="flex gap-2">
+                                {% if a[9] == 1 %}
+                                <button class="btn btn-sm btn-primary" type="button"
+                                    data-accion="{{ url_for('medico_realizada', id_cita=a[0]) }}"
+                                    data-paciente="{{ a[2] }} {{ a[3] }}" data-fecha="{{ a[5] }}" data-hora="{{ a[6] }}"
+                                    onclick="abrirRealizada(this)">Marcar realizada</button>
+                                {% endif %}
+                                <button class="btn btn-sm btn-outline" type="button"
+                                    data-accion="{{ url_for('medico_reprogramar', id_cita=a[0]) }}"
+                                    data-paciente="{{ a[2] }} {{ a[3] }}" data-fecha="{{ a[5] }}" data-hora="{{ a[6] }}"
+                                    onclick="abrirReprogramar(this)">Reprogramar</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center opacity-70">No tienes citas aprobadas por el momento.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    function abrirRealizada(boton) {
+        const form = document.getElementById("formRealizada");
+        form.reset();
+        form.action = boton.dataset.accion;
+        document.getElementById("textoRealizada").textContent =
+            "Cita de " + boton.dataset.paciente + " del " + boton.dataset.fecha + ", " + boton.dataset.hora + ".";
+        document.getElementById("modalRealizada").showModal();
+    }
+</script>
+{% endblock %}

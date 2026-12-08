@@ -1,0 +1,109 @@
+{% extends 'base_panel.html' %}
+{% from '_macros.html' import badge_estatus %}
+
+{% block title %}Solicitudes{% endblock %}
+{% block titulo_pagina %}Solicitudes{% endblock %}
+
+{% block content %}
+<dialog id="modalRechazar" class="modal">
+    <div class="modal-box">
+        <h3 class="card-title text-lg mb-2">Rechazar solicitud</h3>
+        <p class="text-sm opacity-70 mb-2" id="textoRechazar"></p>
+
+        <form id="formRechazar" action="" method="POST">
+            <fieldset class="fieldset w-full">
+                <label class="label">Motivo del rechazo</label>
+                <textarea name="motivo_rechazo" rows="3" placeholder="Explica al paciente por qué no puedes atenderlo"
+                    class="textarea textarea-secondary validator w-full" required minlength="5" maxlength="300"
+                    title="Escribe de 5 a 300 caracteres"></textarea>
+                <p class="validator-hint text-error text-xs">
+                    Escribe de 5 a 300 caracteres
+                </p>
+            </fieldset>
+
+            <div class="modal-action">
+                <button class="btn" type="button"
+                    onclick="document.getElementById('modalRechazar').close()">Cancelar</button>
+                <button class="btn btn-error" type="submit">Rechazar cita</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+{% set origen_pagina = 'solicitudes' %}
+{% include '_modal_reprogramar.html' %}
+
+<div class="card bg-base-100 shadow-sm">
+    <div class="card-body">
+        <h2 class="card-title">Solicitudes de citas</h2>
+
+        <div class="overflow-x-auto">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Paciente</th>
+                        <th>Fecha</th>
+                        <th>Hora</th>
+                        <th>Modalidad</th>
+                        <th>Motivo</th>
+                        <th>Estatus</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in solicitudes %}
+                    <tr>
+                        <td>
+                            <a class="link link-primary" href="{{ url_for('medico_historial', id_paciente=s[1]) }}">{{
+                                s[2] }} {{ s[3] }} {{ s[4] }}</a>
+                        </td>
+                        <td>{{ s[5] }}</td>
+                        <td>{{ s[6] }}</td>
+                        <td>{{ s[7] }}</td>
+                        <td>{{ s[8] }}</td>
+                        <td>
+                            {{ badge_estatus(s[9]) }}
+                            {% if s[10] == 4 and s[12] %}
+                            <br><span class="text-xs opacity-70">Propuesta: {{ s[12] }} {{ s[13] }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if s[10] == 1 %}
+                            <div class="flex gap-2">
+                                <form action="{{ url_for('medico_aprobar', id_cita=s[0]) }}" method="POST">
+                                    <button class="btn btn-sm btn-success" type="submit">Aprobar</button>
+                                </form>
+                                <button class="btn btn-sm btn-outline btn-error" type="button"
+                                    data-accion="{{ url_for('medico_rechazar', id_cita=s[0]) }}"
+                                    data-paciente="{{ s[2] }} {{ s[3] }}" data-fecha="{{ s[5] }}" data-hora="{{ s[6] }}"
+                                    onclick="abrirRechazar(this)">Rechazar</button>
+                                <button class="btn btn-sm btn-outline" type="button"
+                                    data-accion="{{ url_for('medico_reprogramar', id_cita=s[0]) }}"
+                                    data-paciente="{{ s[2] }} {{ s[3] }}" data-fecha="{{ s[5] }}" data-hora="{{ s[6] }}"
+                                    onclick="abrirReprogramar(this)">Reprogramar</button>
+                            </div>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center opacity-70">Todavía no tienes solicitudes de citas.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    function abrirRechazar(boton) {
+        const form = document.getElementById("formRechazar");
+        form.reset();
+        form.action = boton.dataset.accion;
+        document.getElementById("textoRechazar").textContent =
+            "Vas a rechazar la cita de " + boton.dataset.paciente + " del " + boton.dataset.fecha + ", " + boton.dataset.hora + ".";
+        document.getElementById("modalRechazar").showModal();
+    }
+</script>
+{% endblock %}

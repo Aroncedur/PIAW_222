@@ -1,0 +1,117 @@
+{% extends 'base_panel.html' %}
+
+{% block title %}Mi perfil{% endblock %}
+{% block titulo_pagina %}Mi perfil{% endblock %}
+
+{% block content %}
+<div class="card bg-base-100 shadow-sm max-w-2xl">
+    <div class="card-body">
+        <form action="{{ url_for('perfil') }}" method="POST">
+            <fieldset class="fieldset w-full">
+                <legend class="fieldset-legend text-base">Datos personales</legend>
+
+                <label class="label">Nombre(s)</label>
+                <input type="text" name="nombre" value="{{ datos.get('nombre', '') }}" placeholder="Nombre"
+                    class="input input-secondary validator w-full" required minlength="2" maxlength="30"
+                    pattern="[A-Za-zÁÉÍÓÚÜáéíóúüÑñ ]{2,30}"
+                    title="De 2 a 30 letras. No se permiten números ni símbolos." />
+                <p class="validator-hint text-error text-xs">
+                    De 2 a 30 letras, sin números ni símbolos
+                </p>
+
+                <label class="label">Apellido paterno</label>
+                <input type="text" name="apellido_p" value="{{ datos.get('apellido_p', '') }}"
+                    placeholder="Apellido paterno" class="input input-secondary validator w-full" required minlength="2"
+                    maxlength="30" pattern="[A-Za-zÁÉÍÓÚÜáéíóúüÑñ ]{2,30}"
+                    title="De 2 a 30 letras. No se permiten números ni símbolos." />
+                <p class="validator-hint text-error text-xs">
+                    De 2 a 30 letras, sin números ni símbolos
+                </p>
+
+                <label class="label">Apellido materno (opcional)</label>
+                <input type="text" name="apellido_m" value="{{ datos.get('apellido_m', '') }}"
+                    placeholder="Apellido materno" class="input input-secondary validator w-full" minlength="2"
+                    maxlength="30" pattern="[A-Za-zÁÉÍÓÚÜáéíóúüÑñ ]{2,30}"
+                    title="De 2 a 30 letras. No se permiten números ni símbolos." />
+                <p class="validator-hint text-error text-xs">
+                    De 2 a 30 letras, sin números ni símbolos
+                </p>
+
+                <label class="label">Correo electrónico</label>
+                <input type="email" name="correo" value="{{ datos.get('correo', '') }}" placeholder="Correo"
+                    class="input input-secondary validator w-full" required maxlength="100"
+                    title="Escribe un correo válido" />
+                <p class="validator-hint text-error text-xs">
+                    Escribe un correo válido
+                </p>
+
+                <label class="label">Teléfono{% if session['rol'] != 'Usuario' %} (opcional){% endif %}</label>
+                <input type="tel" name="telefono" value="{{ datos.get('telefono', '') }}" placeholder="442 123 4567"
+                    class="input input-secondary validator w-full" {% if session['rol']=='Usuario' %}required{% endif %}
+                    pattern="[0-9 ]{10,14}" title="Escribe tu teléfono a 10 dígitos" />
+                <p class="validator-hint text-error text-xs">
+                    Escribe tu teléfono a 10 dígitos
+                </p>
+
+                {% if session['rol'] == 'Usuario' %}
+                <label class="label">Contacto de emergencia (opcional)</label>
+                <input type="text" name="contacto_emergencia" value="{{ datos.get('contacto_emergencia', '') }}"
+                    placeholder="Nombre y teléfono" class="input input-secondary validator w-full" maxlength="100"
+                    title="Máximo 100 caracteres" />
+                <p class="validator-hint text-error text-xs">
+                    Máximo 100 caracteres
+                </p>
+                {% endif %}
+            </fieldset>
+
+            <div class="divider"></div>
+
+            <fieldset class="fieldset w-full">
+                <legend class="fieldset-legend text-base">Cambiar contraseña</legend>
+                <p class="text-xs opacity-70">Déjalas vacías si no quieres cambiar tu contraseña.</p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="label">Contraseña actual</label>
+                        <input type="password" id="passwordActual" name="password_actual"
+                            placeholder="Contraseña actual" class="input input-secondary validator w-full"
+                            maxlength="64" autocomplete="current-password" title="Escribe tu contraseña actual" />
+                        <p class="validator-hint text-error text-xs">
+                            Escribe tu contraseña actual
+                        </p>
+                    </div>
+                    <div>
+                        <label class="label">Nueva contraseña</label>
+                        <input type="password" id="passwordNueva" name="password_nueva" placeholder="Nueva contraseña"
+                            class="input input-secondary validator w-full" minlength="8" maxlength="64"
+                            pattern="(?=.*\d)(?=.*[A-Za-z]).{8,}" autocomplete="new-password"
+                            title="Mínimo 8 caracteres, con una letra y un número" />
+                        <p class="validator-hint text-error text-xs">
+                            Mínimo 8 caracteres, con una letra y un número
+                        </p>
+                    </div>
+                </div>
+            </fieldset>
+
+            <div class="flex justify-end gap-2 mt-4">
+                <a class="btn" href="{{ url_for('home') }}">Cancelar</a>
+                <button class="btn btn-primary" type="submit">Guardar cambios</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const passwordActual = document.getElementById("passwordActual");
+    const passwordNueva = document.getElementById("passwordNueva");
+
+    function revisarObligatorias() {
+        const obligatorias = passwordActual.value !== "" || passwordNueva.value !== "";
+        passwordActual.required = obligatorias;
+        passwordNueva.required = obligatorias;
+    }
+
+    passwordActual.addEventListener("input", revisarObligatorias);
+    passwordNueva.addEventListener("input", revisarObligatorias);
+</script>
+{% endblock %}

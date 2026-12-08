@@ -1,0 +1,11 @@
+{% macro badge_estatus(nombre) %}
+{% set colores = {
+'Pendiente': 'badge-warning',
+'Aprobada': 'badge-success',
+'Rechazada': 'badge-error',
+'Reprogramada': 'badge-info',
+'Cancelada': 'badge-neutral',
+'Realizada': 'badge-primary'
+} %}
+<span class="badge {{ colores.get(nombre, 'badge-neutral') }}">{{ nombre }}</span>
+{% endmacro %}

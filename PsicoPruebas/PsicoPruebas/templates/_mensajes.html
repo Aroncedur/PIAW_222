@@ -1,0 +1,25 @@
+{% with mensajes = get_flashed_messages(with_categories=true) %}
+{% if mensajes %}
+<div id="flash-data" data-mensajes='{{ mensajes|tojson }}' hidden></div>
+<script>
+    const flashEl = document.getElementById("flash-data");
+    const mensajes = JSON.parse(flashEl.dataset.mensajes);
+    const caja = document.createElement("div");
+    let hayError = false;
+
+    mensajes.forEach(function (m) {
+        if (m[0] === "error") { hayError = true; }
+        const p = document.createElement("p");
+        p.textContent = m[1];
+        caja.appendChild(p);
+    });
+
+    Swal.fire({
+        title: hayError ? "Revisa lo siguiente" : (mensajes[0][0] === "success" ? "¡Listo!" : "Aviso"),
+        html: caja,
+        icon: hayError ? "error" : mensajes[0][0],
+        confirmButtonText: "Aceptar"
+    });
+</script>
+{% endif %}
+{% endwith %}
