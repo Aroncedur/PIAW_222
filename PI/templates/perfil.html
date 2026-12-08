@@ -48,7 +48,7 @@
                 <label class="label">Teléfono{% if session['rol'] != 'Usuario' %} (opcional){% endif %}</label>
                 <input type="tel" name="telefono" value="{{ datos.get('telefono', '') }}" placeholder="442 123 4567"
                     class="input input-secondary validator w-full" {% if session['rol']=='Usuario' %}required{% endif %}
-                    pattern="[0-9 ]{10,14}" title="Escribe tu teléfono a 10 dígitos" />
+                    pattern="\d{3} ?\d{3} ?\d{4}" title="Escribe tu teléfono a 10 dígitos" />
                 <p class="validator-hint text-error text-xs">
                     Escribe tu teléfono a 10 dígitos
                 </p>

@@ -17,11 +17,7 @@
         <div class="stat-title">Médicos</div>
         <div class="stat-value">{{ total_medicos }}</div>
     </div>
-    <div class="stat">
-        <div class="stat-title">Citas registradas</div>
-        <div class="stat-value">{{ total_citas }}</div>
-        <div class="stat-desc">{{ total_pendientes }} pendientes de respuesta</div>
-    </div>
+    
 </div>
 
 <dialog id="modalUsuario" class="modal">
@@ -120,15 +116,6 @@
             <button class="btn btn-primary" onclick="abrirModalNuevo()">+ Nuevo usuario</button>
         </div>
 
-        <form action="{{ url_for('admin_usuarios') }}" method="GET">
-            <label class="label">Filtrar por rol</label>
-            <select name="rol" class="select select-secondary select-sm" onchange="this.form.submit()">
-                <option value="">Todos</option>
-                {% for r in roles %}
-                <option value="{{ r[0] }}" {% if filtro==r[0]|string %}selected{% endif %}>{{ r[1] }}</option>
-                {% endfor %}
-            </select>
-        </form>
 
         <div class="overflow-x-auto">
             <table class="table">
