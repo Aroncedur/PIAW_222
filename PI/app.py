@@ -15,6 +15,25 @@ app.secret_key = "psicocitas_clave_secreta"
 
 mysql = MySQL(app)
 
+HORARIOS = ["09:00", "10:00", "11:00", "12:00", "13:00", "16:00", "17:00", "18:00"]
+MODALIDADES = ["Presencial", "En línea"]
+
+PENDIENTE = 1
+APROBADA = 2
+RECHAZADA = 3
+REPROGRAMADA = 4
+CANCELADA = 5
+REALIZADA = 6
+
+
+def fechas_form():
+    hoy = date.today()
+    return {
+        "manana": hoy + timedelta(days=1),
+        "fecha_max": hoy + timedelta(days=90),
+        "horarios": HORARIOS,
+        "modalidades": MODALIDADES,
+    }
 
 
 def ruta_por_rol(rol):
@@ -25,12 +44,12 @@ def ruta_por_rol(rol):
     return url_for("usuario_citas")
 
 
-
 @app.route("/")
 def home():
     if "id_usuario" in session:
         return redirect(ruta_por_rol(session.get("rol")))
     return render_template("login.html")
+
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
@@ -67,6 +86,7 @@ def login():
         return render_template("login.html", correo=correo)
 
     return render_template("login.html")
+
 
 @app.route("/registro", methods=["GET", "POST"])
 def registro():
@@ -128,12 +148,14 @@ def registro():
         fecha_max_nacimiento=fecha_max_nacimiento,
     )
 
+
 @app.route("/registro/listo")
 def registro_listo():
     correo = session.pop("correo_registrado", None)
     if correo is None:
         return redirect(url_for("login"))
     return render_template("registro_listo.html", correo=correo)
+
 
 @app.route("/logout")
 def logout():
@@ -142,52 +164,119 @@ def logout():
     return redirect(url_for("login"))
 
 
+@app.route("/usuario/citas")
+def usuario_citas():
+    if "id_usuario" not in session:
+        return redirect(url_for("login"))
+    if session.get("rol") != "Usuario":
+        return "Acceso denegado", 403
 
-
-# ---------------- Funciones de apoyo para las rutas del médico ----------------
-
-def validar_fecha_hora(fecha_txt, hora_txt):
-    """Regresa un mensaje de error, o None si la fecha y la hora son válidas."""
-    try:
-        fecha = datetime.strptime(fecha_txt, "%Y-%m-%d").date()
-    except ValueError:
-        return "La fecha no es válida."
-
-    limites = fechas_form()
-    if fecha < limites["manana"]:
-        return "La nueva fecha debe ser a partir de mañana."
-    if fecha > limites["fecha_max"]:
-        return "La nueva fecha no puede ser a más de 90 días."
-    if fecha.weekday() >= 5:
-        return "Solo se atiende de lunes a viernes."
-    if hora_txt not in HORARIOS:
-        return "Selecciona una hora válida."
-    return None
-
-
-def obtener_cita_medico(con, id_cita):
-    """Trae (id_estatus, fecha, hora) de una cita SOLO si es del médico en sesión."""
+    con = mysql.connection.cursor()
     con.execute("""
-        SELECT id_estatus, fecha, TIME_FORMAT(hora, '%%H:%%i')
+        SELECT usuarios.id, usuarios.nombre, usuarios.apellido_p, usuarios.apellido_m
+        FROM usuarios
+        INNER JOIN roles ON usuarios.id_rol = roles.id_rol
+        WHERE roles.nombre = 'Médico' AND usuarios.activo = 1
+        ORDER BY usuarios.apellido_p
+    """)
+    medicos = con.fetchall()
+
+    con.execute("""
+        SELECT citas.id_cita, usuarios.nombre, usuarios.apellido_p, usuarios.apellido_m,
+               DATE_FORMAT(citas.fecha, '%%d/%%m/%%Y'), TIME_FORMAT(citas.hora, '%%H:%%i'),
+               citas.modalidad, citas.motivo, estatus_cita.nombre, citas.id_estatus,
+               citas.motivo_rechazo, DATE_FORMAT(citas.nueva_fecha, '%%d/%%m/%%Y'),
+               TIME_FORMAT(citas.nueva_hora, '%%H:%%i'), citas.nota_reprogramacion
         FROM citas
-        WHERE id_cita = %s AND id_medico = %s
-    """, (id_cita, session["id_usuario"]))
-    return con.fetchone()
+        INNER JOIN usuarios ON citas.id_medico = usuarios.id
+        INNER JOIN estatus_cita ON citas.id_estatus = estatus_cita.id_estatus
+        WHERE citas.id_paciente = %s
+        ORDER BY citas.fecha DESC, citas.hora DESC
+    """, (session["id_usuario"],))
+    citas = con.fetchall()
+    con.close()
+
+    return render_template(
+        "usuario_citas.html",
+        nombre=session["nombre"],
+        medicos=medicos,
+        citas=citas,
+        **fechas_form(),
+    )
 
 
-def hay_empalme(con, fecha, hora, id_cita):
-    """True si el médico ya tiene ocupado ese horario (cita aprobada o fecha propuesta)."""
+@app.route("/usuario/citas/solicitar", methods=["POST"])
+def usuario_solicitar():
+    if "id_usuario" not in session:
+        return redirect(url_for("login"))
+    if session.get("rol") != "Usuario":
+        return "Acceso denegado", 403
+
+    id_medico = request.form["id_medico"]
+    fecha = request.form["fecha"]
+    hora = request.form["hora"]
+    modalidad = request.form["modalidad"]
+    motivo = request.form["motivo"].strip()
+
+    con = mysql.connection.cursor()
     con.execute("""
         SELECT COUNT(*) FROM citas
-        WHERE id_medico = %s AND id_cita <> %s
-          AND (
-                (id_estatus = %s AND fecha = %s AND hora = %s)
-             OR (id_estatus = %s AND nueva_fecha = %s AND nueva_hora = %s)
-          )
-    """, (session["id_usuario"], id_cita,
-          APROBADA, fecha, hora,
-          REPROGRAMADA, fecha, hora))
-    return con.fetchone()[0] > 0
+        WHERE id_medico = %s AND fecha = %s AND hora = %s AND id_estatus = %s
+    """, (id_medico, fecha, hora, APROBADA))
+    empalme = con.fetchone()[0] > 0
+
+    if empalme:
+        flash("El psicólogo ya tiene una cita aprobada en ese horario.", "error")
+    else:
+        con.execute("""
+            INSERT INTO citas (id_paciente, id_medico, fecha, hora, modalidad, motivo, id_estatus)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+        """, (session["id_usuario"], id_medico, fecha, hora, modalidad, motivo, PENDIENTE))
+        mysql.connection.commit()
+        flash("Tu solicitud de cita fue enviada.", "success")
+
+    con.close()
+    return redirect(url_for("usuario_citas"))
+
+
+@app.route("/usuario/citas/<int:id_cita>/cancelar", methods=["POST"])
+def usuario_cancelar(id_cita):
+    if "id_usuario" not in session:
+        return redirect(url_for("login"))
+    if session.get("rol") != "Usuario":
+        return "Acceso denegado", 403
+
+    con = mysql.connection.cursor()
+    con.execute("""
+        UPDATE citas SET id_estatus = %s
+        WHERE id_cita = %s AND id_paciente = %s
+    """, (CANCELADA, id_cita, session["id_usuario"]))
+    mysql.connection.commit()
+    con.close()
+
+    flash("La cita fue cancelada.", "success")
+    return redirect(url_for("usuario_citas"))
+
+
+@app.route("/usuario/citas/<int:id_cita>/aceptar", methods=["POST"])
+def usuario_aceptar(id_cita):
+    if "id_usuario" not in session:
+        return redirect(url_for("login"))
+    if session.get("rol") != "Usuario":
+        return "Acceso denegado", 403
+
+    con = mysql.connection.cursor()
+    con.execute("""
+        UPDATE citas
+        SET fecha = nueva_fecha, hora = nueva_hora, id_estatus = %s,
+            nueva_fecha = NULL, nueva_hora = NULL
+        WHERE id_cita = %s AND id_paciente = %s AND id_estatus = %s
+    """, (APROBADA, id_cita, session["id_usuario"], REPROGRAMADA))
+    mysql.connection.commit()
+    con.close()
+
+    flash("Aceptaste la nueva fecha.", "success")
+    return redirect(url_for("usuario_citas"))
 
 
 @app.route("/medico/solicitudes")
@@ -229,23 +318,14 @@ def medico_aprobar(id_cita):
         return "Acceso denegado", 403
 
     con = mysql.connection.cursor()
-    cita = obtener_cita_medico(con, id_cita)
-
-    if cita is None:
-        flash("La cita no existe.", "error")
-    elif cita[0] != PENDIENTE:
-        flash("Solo puedes aprobar solicitudes pendientes.", "error")
-    elif cita[1] < date.today():
-        flash("La fecha de esta solicitud ya pasó. Recházala o reprográmala.", "error")
-    elif hay_empalme(con, cita[1], cita[2], id_cita):
-        flash("Ya tienes una cita ocupando ese horario. Reprograma esta solicitud.", "error")
-    else:
-        con.execute("UPDATE citas SET id_estatus = %s WHERE id_cita = %s",
-                    (APROBADA, id_cita))
-        mysql.connection.commit()
-        flash("La cita fue aprobada.", "success")
-
+    con.execute("""
+        UPDATE citas SET id_estatus = %s
+        WHERE id_cita = %s AND id_medico = %s
+    """, (APROBADA, id_cita, session["id_usuario"]))
+    mysql.connection.commit()
     con.close()
+
+    flash("La cita fue aprobada.", "success")
     return redirect(url_for("medico_solicitudes"))
 
 
@@ -256,26 +336,17 @@ def medico_rechazar(id_cita):
     if session.get("rol") != "Médico":
         return "Acceso denegado", 403
 
-    motivo_rechazo = request.form.get("motivo_rechazo", "").strip()
+    motivo_rechazo = request.form["motivo_rechazo"].strip()
 
     con = mysql.connection.cursor()
-    cita = obtener_cita_medico(con, id_cita)
-
-    if cita is None:
-        flash("La cita no existe.", "error")
-    elif cita[0] != PENDIENTE:
-        flash("Solo puedes rechazar solicitudes pendientes.", "error")
-    elif len(motivo_rechazo) < 5 or len(motivo_rechazo) > 300:
-        flash("El motivo del rechazo debe tener de 5 a 300 caracteres.", "error")
-    else:
-        con.execute("""
-            UPDATE citas SET id_estatus = %s, motivo_rechazo = %s
-            WHERE id_cita = %s
-        """, (RECHAZADA, motivo_rechazo, id_cita))
-        mysql.connection.commit()
-        flash("La solicitud fue rechazada.", "success")
-
+    con.execute("""
+        UPDATE citas SET id_estatus = %s, motivo_rechazo = %s
+        WHERE id_cita = %s AND id_medico = %s
+    """, (RECHAZADA, motivo_rechazo, id_cita, session["id_usuario"]))
+    mysql.connection.commit()
     con.close()
+
+    flash("La solicitud fue rechazada.", "success")
     return redirect(url_for("medico_solicitudes"))
 
 
@@ -286,37 +357,21 @@ def medico_reprogramar(id_cita):
     if session.get("rol") != "Médico":
         return "Acceso denegado", 403
 
-    nueva_fecha = request.form.get("nueva_fecha", "")
-    nueva_hora = request.form.get("nueva_hora", "")
+    nueva_fecha = request.form["nueva_fecha"]
+    nueva_hora = request.form["nueva_hora"]
     nota = request.form.get("nota", "").strip()
     destino = "medico_agenda" if request.form.get("origen") == "agenda" else "medico_solicitudes"
 
     con = mysql.connection.cursor()
-    cita = obtener_cita_medico(con, id_cita)
-    error = validar_fecha_hora(nueva_fecha, nueva_hora)
-
-    if cita is None:
-        flash("La cita no existe.", "error")
-    elif cita[0] not in (PENDIENTE, APROBADA):
-        flash("Solo puedes reprogramar citas pendientes o aprobadas.", "error")
-    elif error:
-        flash(error, "error")
-    elif len(nota) > 300:
-        flash("La nota no puede tener más de 300 caracteres.", "error")
-    elif str(cita[1]) == nueva_fecha and cita[2] == nueva_hora:
-        flash("La nueva fecha y hora son iguales a las actuales.", "error")
-    elif hay_empalme(con, nueva_fecha, nueva_hora, id_cita):
-        flash("Ya tienes ocupado ese horario. Elige otro.", "error")
-    else:
-        con.execute("""
-            UPDATE citas
-            SET id_estatus = %s, nueva_fecha = %s, nueva_hora = %s, nota_reprogramacion = %s
-            WHERE id_cita = %s
-        """, (REPROGRAMADA, nueva_fecha, nueva_hora, nota or None, id_cita))
-        mysql.connection.commit()
-        flash("Se propuso la nueva fecha al paciente.", "success")
-
+    con.execute("""
+        UPDATE citas
+        SET id_estatus = %s, nueva_fecha = %s, nueva_hora = %s, nota_reprogramacion = %s
+        WHERE id_cita = %s AND id_medico = %s
+    """, (REPROGRAMADA, nueva_fecha, nueva_hora, nota or None, id_cita, session["id_usuario"]))
+    mysql.connection.commit()
     con.close()
+
+    flash("Se propuso la nueva fecha al paciente.", "success")
     return redirect(url_for(destino))
 
 
@@ -358,25 +413,14 @@ def medico_realizada(id_cita):
     nota_sesion = request.form.get("nota_sesion", "").strip()
 
     con = mysql.connection.cursor()
-    cita = obtener_cita_medico(con, id_cita)
-
-    if cita is None:
-        flash("La cita no existe.", "error")
-    elif cita[0] != APROBADA:
-        flash("Solo puedes marcar como realizadas las citas aprobadas.", "error")
-    elif cita[1] > date.today():
-        flash("No puedes marcar como realizada una cita que todavía no llega.", "error")
-    elif len(nota_sesion) > 500:
-        flash("La nota de la sesión no puede tener más de 500 caracteres.", "error")
-    else:
-        con.execute("""
-            UPDATE citas SET id_estatus = %s, nota_sesion = %s
-            WHERE id_cita = %s
-        """, (REALIZADA, nota_sesion or None, id_cita))
-        mysql.connection.commit()
-        flash("La cita se marcó como realizada.", "success")
-
+    con.execute("""
+        UPDATE citas SET id_estatus = %s, nota_sesion = %s
+        WHERE id_cita = %s AND id_medico = %s
+    """, (REALIZADA, nota_sesion or None, id_cita, session["id_usuario"]))
+    mysql.connection.commit()
     con.close()
+
+    flash("La cita se marcó como realizada.", "success")
     return redirect(url_for("medico_agenda"))
 
 
@@ -412,6 +456,13 @@ def medico_historial(id_paciente):
 
     con = mysql.connection.cursor()
     con.execute("""
+        SELECT nombre, apellido_p, apellido_m, correo, telefono,
+               DATE_FORMAT(fecha_nacimiento, '%%d/%%m/%%Y'), contacto_emergencia
+        FROM usuarios WHERE id = %s
+    """, (id_paciente,))
+    paciente = con.fetchone()
+
+    con.execute("""
         SELECT DATE_FORMAT(citas.fecha, '%%d/%%m/%%Y'), TIME_FORMAT(citas.hora, '%%H:%%i'),
                citas.modalidad, citas.motivo, estatus_cita.nombre, citas.id_estatus,
                citas.motivo_rechazo, citas.nota_sesion
@@ -421,19 +472,6 @@ def medico_historial(id_paciente):
         ORDER BY citas.fecha DESC, citas.hora DESC
     """, (id_paciente, session["id_usuario"]))
     historial = con.fetchall()
-
-    # El médico solo puede ver los datos de pacientes que tienen citas con él
-    if not historial:
-        con.close()
-        flash("Ese paciente no tiene citas contigo.", "error")
-        return redirect(url_for("medico_pacientes"))
-
-    con.execute("""
-        SELECT nombre, apellido_p, apellido_m, correo, telefono,
-               DATE_FORMAT(fecha_nacimiento, '%%d/%%m/%%Y'), contacto_emergencia
-        FROM usuarios WHERE id = %s
-    """, (id_paciente,))
-    paciente = con.fetchone()
     con.close()
 
     return render_template(
@@ -442,6 +480,166 @@ def medico_historial(id_paciente):
         paciente=paciente,
         historial=historial,
     )
+
+
+@app.route("/admin/usuarios")
+def admin_usuarios():
+    if "id_usuario" not in session:
+        return redirect(url_for("login"))
+    if session.get("rol") != "Administrador":
+        return "Acceso denegado", 403
+
+    filtro = request.args.get("rol", "")
+    con = mysql.connection.cursor()
+    con.execute("SELECT id_rol, nombre FROM roles ORDER BY id_rol")
+    roles = con.fetchall()
+
+    consulta = """
+        SELECT usuarios.id, usuarios.nombre, usuarios.apellido_p, usuarios.apellido_m,
+               usuarios.correo, roles.nombre, usuarios.activo, usuarios.id_rol
+        FROM usuarios
+        INNER JOIN roles ON usuarios.id_rol = roles.id_rol
+    """
+    if filtro.isdigit():
+        con.execute(consulta + " WHERE usuarios.id_rol = %s ORDER BY usuarios.id", (filtro,))
+    else:
+        filtro = ""
+        con.execute(consulta + " ORDER BY usuarios.id")
+    usuarios = con.fetchall()
+
+    con.execute("SELECT COUNT(*) FROM usuarios")
+    total_usuarios = con.fetchone()[0]
+    con.execute("SELECT COUNT(*) FROM citas")
+    total_citas = con.fetchone()[0]
+    con.execute("SELECT COUNT(*) FROM citas WHERE id_estatus = %s", (PENDIENTE,))
+    total_pendientes = con.fetchone()[0]
+    con.close()
+
+    return render_template(
+        "admin_usuarios.html",
+        nombre=session["nombre"],
+        usuarios=usuarios,
+        roles=roles,
+        filtro=filtro,
+        total_usuarios=total_usuarios,
+        total_citas=total_citas,
+        total_pendientes=total_pendientes,
+    )
+
+
+@app.route("/admin/usuarios/guardar", methods=["POST"])
+def admin_guardar():
+    if "id_usuario" not in session:
+        return redirect(url_for("login"))
+    if session.get("rol") != "Administrador":
+        return "Acceso denegado", 403
+
+    id_usuario = request.form.get("id_usuario", "")
+    nombre = request.form["nombre"].strip()
+    apellido_p = request.form["apellido_p"].strip()
+    apellido_m = request.form.get("apellido_m", "").strip()
+    correo = request.form["correo"].strip().lower()
+    id_rol = request.form["id_rol"]
+    activo = request.form["activo"]
+    password = request.form.get("password", "")
+
+    con = mysql.connection.cursor()
+    if id_usuario == "":
+        con.execute("""
+            INSERT INTO usuarios (nombre, apellido_p, apellido_m, correo, password, id_rol, activo)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+        """, (nombre, apellido_p, apellido_m, correo, generate_password_hash(password), id_rol, activo))
+        mysql.connection.commit()
+        flash("El usuario fue registrado correctamente.", "success")
+    else:
+        con.execute("""
+            UPDATE usuarios
+            SET nombre = %s, apellido_p = %s, apellido_m = %s, correo = %s, id_rol = %s, activo = %s
+            WHERE id = %s
+        """, (nombre, apellido_p, apellido_m, correo, id_rol, activo, id_usuario))
+        if password != "":
+            con.execute(
+                "UPDATE usuarios SET password = %s WHERE id = %s",
+                (generate_password_hash(password), id_usuario),
+            )
+        mysql.connection.commit()
+        flash("Los datos del usuario fueron actualizados.", "success")
+    con.close()
+
+    return redirect(url_for("admin_usuarios"))
+
+
+@app.route("/admin/usuarios/<int:id_usuario>/estado", methods=["POST"])
+def admin_estado(id_usuario):
+    if "id_usuario" not in session:
+        return redirect(url_for("login"))
+    if session.get("rol") != "Administrador":
+        return "Acceso denegado", 403
+
+    con = mysql.connection.cursor()
+    con.execute("SELECT activo FROM usuarios WHERE id = %s", (id_usuario,))
+    usuario = con.fetchone()
+    if usuario:
+        nuevo_estado = 0 if usuario[0] == 1 else 1
+        con.execute("UPDATE usuarios SET activo = %s WHERE id = %s", (nuevo_estado, id_usuario))
+        mysql.connection.commit()
+        flash("El estado de la cuenta fue actualizado.", "success")
+    con.close()
+
+    return redirect(url_for("admin_usuarios"))
+
+
+@app.route("/perfil", methods=["GET", "POST"])
+def perfil():
+    if "id_usuario" not in session:
+        return redirect(url_for("login"))
+
+    if request.method == "POST":
+        nombre = request.form["nombre"].strip()
+        apellido_p = request.form["apellido_p"].strip()
+        apellido_m = request.form.get("apellido_m", "").strip()
+        correo = request.form["correo"].strip().lower()
+        telefono = request.form.get("telefono", "").replace(" ", "").replace("-", "")
+        contacto = request.form.get("contacto_emergencia", "").strip()
+        password_nueva = request.form.get("password_nueva", "")
+
+        con = mysql.connection.cursor()
+        con.execute("""
+            UPDATE usuarios
+            SET nombre = %s, apellido_p = %s, apellido_m = %s, correo = %s,
+                telefono = %s, contacto_emergencia = %s
+            WHERE id = %s
+        """, (nombre, apellido_p, apellido_m, correo, telefono or None, contacto or None, session["id_usuario"]))
+
+        if password_nueva != "":
+            con.execute(
+                "UPDATE usuarios SET password = %s WHERE id = %s",
+                (generate_password_hash(password_nueva), session["id_usuario"]),
+            )
+        mysql.connection.commit()
+        con.close()
+
+        session["nombre"] = f"{nombre} {apellido_p}"
+        flash("Tus datos fueron actualizados correctamente.", "success")
+        return redirect(url_for("perfil"))
+
+    con = mysql.connection.cursor()
+    con.execute("""
+        SELECT nombre, apellido_p, apellido_m, correo, telefono, contacto_emergencia
+        FROM usuarios WHERE id = %s
+    """, (session["id_usuario"],))
+    fila = con.fetchone()
+    con.close()
+
+    datos = {
+        "nombre": fila[0],
+        "apellido_p": fila[1],
+        "apellido_m": fila[2],
+        "correo": fila[3],
+        "telefono": fila[4] or "",
+        "contacto_emergencia": fila[5] or "",
+    }
+    return render_template("perfil.html", nombre=session["nombre"], datos=datos)
 
 
 if __name__ == "__main__":
