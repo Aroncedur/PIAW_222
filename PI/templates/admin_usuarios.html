@@ -17,7 +17,7 @@
         <div class="stat-title">Médicos</div>
         <div class="stat-value">{{ total_medicos }}</div>
     </div>
-    
+
 </div>
 
 <dialog id="modalUsuario" class="modal">
@@ -60,6 +60,14 @@
                     title="Escribe un correo válido" />
                 <p class="validator-hint text-error text-xs">
                     Escribe un correo válido
+                </p>
+
+                <label class="label">Teléfono</label>
+                <input type="tel" id="telefono" name="telefono" placeholder="442 123 4567"
+                    class="input input-secondary validator w-full" required pattern="\d{3} ?\d{3} ?\d{4}"
+                    title="Escribe el teléfono a 10 dígitos" />
+                <p class="validator-hint text-error text-xs">
+                    Escribe el teléfono a 10 dígitos
                 </p>
 
                 <div class="grid grid-cols-2 gap-4">
@@ -145,7 +153,8 @@
                             <div class="flex gap-2">
                                 <button class="btn btn-sm btn-outline" type="button" data-id="{{ u[0] }}"
                                     data-nombre="{{ u[1] }}" data-apellido-p="{{ u[2] }}" data-apellido-m="{{ u[3] }}"
-                                    data-correo="{{ u[4] }}" data-rol="{{ u[7] }}" data-activo="{{ u[6] }}"
+                                    data-correo="{{ u[4] }}" data-telefono="{{ u[8] or '' }}" data-rol="{{ u[7] }}"
+                                    data-activo="{{ u[6] }}"
                                     data-propio="{{ 1 if u[0] == session['id_usuario'] else 0 }}"
                                     onclick="abrirModalEditar(this)">Editar</button>
 
@@ -183,6 +192,7 @@
         document.getElementById("apellido_p").value = "";
         document.getElementById("apellido_m").value = "";
         document.getElementById("correo").value = "";
+        document.getElementById("telefono").value = "";
         document.getElementById("id_rol").selectedIndex = 0;
         document.getElementById("activo").value = "1";
         document.getElementById("password").value = "";
@@ -202,6 +212,7 @@
         document.getElementById("apellido_p").value = boton.dataset.apellidoP;
         document.getElementById("apellido_m").value = boton.dataset.apellidoM;
         document.getElementById("correo").value = boton.dataset.correo;
+        document.getElementById("telefono").value = boton.dataset.telefono;
         document.getElementById("id_rol").value = boton.dataset.rol;
         document.getElementById("activo").value = boton.dataset.activo;
         document.getElementById("password").value = "";
