@@ -117,6 +117,12 @@ def registro():
             flash("El correo ya está registrado.", "error")
             return redirect(url_for("registro"))
 
+        con.execute("SELECT id FROM usuarios WHERE telefono = %s", (telefono,))
+        if con.fetchone():
+            con.close()
+            flash("El teléfono ya está registrado.", "error")
+            return redirect(url_for("registro"))
+
         con.execute("SELECT id_rol FROM roles WHERE nombre = %s", ("Usuario",))
         rol = con.fetchone()
         if not rol:
@@ -575,6 +581,7 @@ def admin_guardar():
     apellido_p = request.form.get("apellido_p", "").strip()
     apellido_m = request.form.get("apellido_m", "").strip()
     correo = request.form.get("correo", "").strip().lower()
+    telefono = request.form.get("telefono", "").replace(" ", "").replace("-", "")
     id_rol = request.form.get("id_rol", "").strip()
     activo = request.form.get("activo", "").strip()
     password = request.form.get("password", "")
@@ -589,6 +596,8 @@ def admin_guardar():
         errores.append("Escribe el apellido paterno.")
     if not correo or "@" not in correo:
         errores.append("Escribe un correo válido.")
+    if len(telefono) != 10 or not telefono.isdigit():
+        errores.append("El teléfono debe tener 10 dígitos.")
     if (id_usuario == "" or password != "") and len(password) < 8:
         errores.append("La contraseña debe tener al menos 8 caracteres.")
 
@@ -620,6 +629,9 @@ def admin_guardar():
     con.execute("SELECT id FROM usuarios WHERE correo = %s AND id <> %s", (correo, id_usuario or 0))
     if con.fetchone():
         errores.append("El correo ya está registrado.")
+    con.execute("SELECT id FROM usuarios WHERE telefono = %s AND id <> %s", (telefono, id_usuario or 0))
+    if con.fetchone():
+        errores.append("El teléfono ya está registrado.")
 
     if errores:
         con.close()
@@ -629,17 +641,17 @@ def admin_guardar():
 
     if id_usuario == "":
         con.execute("""
-            INSERT INTO usuarios (nombre, apellido_p, apellido_m, correo, password, id_rol, activo)
-            VALUES (%s, %s, %s, %s, %s, %s, %s)
-        """, (nombre, apellido_p, apellido_m, correo, generate_password_hash(password), int(id_rol), int(activo)))
+            INSERT INTO usuarios (nombre, apellido_p, apellido_m, correo, telefono, password, id_rol, activo)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+        """, (nombre, apellido_p, apellido_m, correo, telefono, generate_password_hash(password), int(id_rol), int(activo)))
         mysql.connection.commit()
         flash("El usuario fue registrado correctamente.", "success")
     else:
         con.execute("""
             UPDATE usuarios
-            SET nombre = %s, apellido_p = %s, apellido_m = %s, correo = %s, id_rol = %s, activo = %s
+            SET nombre = %s, apellido_p = %s, apellido_m = %s, correo = %s, telefono = %s, id_rol = %s, activo = %s
             WHERE id = %s
-        """, (nombre, apellido_p, apellido_m, correo, int(id_rol), int(activo), int(id_usuario)))
+        """, (nombre, apellido_p, apellido_m, correo, telefono, int(id_rol), int(activo), int(id_usuario)))
         if password != "":
             con.execute("UPDATE usuarios SET password = %s WHERE id = %s", (generate_password_hash(password), int(id_usuario)))
         mysql.connection.commit()
@@ -678,6 +690,8 @@ def perfil():
     bloqueo = requiere_sesion()
     if bloqueo:
         return bloqueo
+    hoy = date.today()
+    fecha_max_nacimiento = hoy.replace(year=hoy.year - 18)
 
     if request.method == "POST":
         nombre = request.form.get("nombre", "").strip()
@@ -686,6 +700,7 @@ def perfil():
         correo = request.form.get("correo", "").strip().lower()
         telefono = request.form.get("telefono", "").replace(" ", "").replace("-", "")
         contacto = request.form.get("contacto_emergencia", "").strip()
+        fecha_nacimiento = request.form.get("fecha_nacimiento", "").strip()
         password_actual = request.form.get("password_actual", "")
         password_nueva = request.form.get("password_nueva", "")
 
@@ -696,16 +711,25 @@ def perfil():
             errores.append("Escribe tu apellido paterno.")
         if not correo or "@" not in correo:
             errores.append("Escribe un correo válido.")
-        if (telefono or session.get("rol") == "Usuario") and (len(telefono) != 10 or not telefono.isdigit()):
+        if len(telefono) != 10 or not telefono.isdigit():
             errores.append("El teléfono debe tener 10 dígitos.")
         if len(contacto) > 100:
             errores.append("El contacto de emergencia admite máximo 100 caracteres.")
+        try:
+            nacimiento = datetime.strptime(fecha_nacimiento, "%Y-%m-%d").date()
+            if nacimiento > fecha_max_nacimiento or nacimiento.year < 1900:
+                errores.append("Debes ser mayor de edad (18 años o más).")
+        except ValueError:
+            errores.append("Escribe tu fecha de nacimiento.")
 
         con = mysql.connection.cursor()
         con.execute("SELECT id FROM usuarios WHERE correo = %s AND id <> %s", (correo, session["id_usuario"]))
         if con.fetchone():
             errores.append("Ese correo ya lo usa otra cuenta.")
-
+        con.execute("SELECT id FROM usuarios WHERE telefono = %s AND id <> %s", (telefono, session["id_usuario"]))
+        if con.fetchone():
+            errores.append("Ese teléfono ya lo usa otra cuenta.")
+            
         if password_actual != "" or password_nueva != "":
             con.execute("SELECT password FROM usuarios WHERE id = %s", (session["id_usuario"],))
             hash_actual = con.fetchone()[0]
@@ -723,15 +747,16 @@ def perfil():
             datos = {
                 "nombre": nombre, "apellido_p": apellido_p, "apellido_m": apellido_m,
                 "correo": correo, "telefono": telefono, "contacto_emergencia": contacto,
+                "fecha_nacimiento": fecha_nacimiento,
             }
-            return render_template("perfil.html", nombre=session["nombre"], datos=datos)
+            return render_template("perfil.html", nombre=session["nombre"], datos=datos, fecha_max_nacimiento=fecha_max_nacimiento)
 
         con.execute("""
             UPDATE usuarios
             SET nombre = %s, apellido_p = %s, apellido_m = %s, correo = %s,
-                telefono = %s, contacto_emergencia = %s
+                telefono = %s, contacto_emergencia = %s, fecha_nacimiento = %s
             WHERE id = %s
-        """, (nombre, apellido_p, apellido_m, correo, telefono or None, contacto or None, session["id_usuario"]))
+        """, (nombre, apellido_p, apellido_m, correo, telefono or None, contacto or None, fecha_nacimiento, session["id_usuario"]))
 
         if password_nueva != "":
             con.execute("UPDATE usuarios SET password = %s WHERE id = %s", (generate_password_hash(password_nueva), session["id_usuario"]))
@@ -745,7 +770,7 @@ def perfil():
 
     con = mysql.connection.cursor()
     con.execute("""
-        SELECT nombre, apellido_p, apellido_m, correo, telefono, contacto_emergencia
+        SELECT nombre, apellido_p, apellido_m, correo, telefono, contacto_emergencia, fecha_nacimiento
         FROM usuarios WHERE id = %s
     """, (session["id_usuario"],))
     fila = con.fetchone()
@@ -754,8 +779,9 @@ def perfil():
     datos = {
         "nombre": fila[0], "apellido_p": fila[1], "apellido_m": fila[2],
         "correo": fila[3], "telefono": fila[4] or "", "contacto_emergencia": fila[5] or "",
+        "fecha_nacimiento": fila[6].isoformat() if fila[6] else "",
     }
-    return render_template("perfil.html", nombre=session["nombre"], datos=datos)
+    return render_template("perfil.html", nombre=session["nombre"], datos=datos, fecha_max_nacimiento=fecha_max_nacimiento)
 
 
 if __name__ == "__main__":

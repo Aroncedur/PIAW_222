@@ -45,12 +45,20 @@
                     Escribe un correo válido
                 </p>
 
-                <label class="label">Teléfono{% if session['rol'] != 'Usuario' %} (opcional){% endif %}</label>
+                <label class="label">Teléfono</label>
                 <input type="tel" name="telefono" value="{{ datos.get('telefono', '') }}" placeholder="442 123 4567"
-                    class="input input-secondary validator w-full" {% if session['rol']=='Usuario' %}required{% endif %}
+                    class="input input-secondary validator w-full" required
                     pattern="\d{3} ?\d{3} ?\d{4}" title="Escribe tu teléfono a 10 dígitos" />
                 <p class="validator-hint text-error text-xs">
                     Escribe tu teléfono a 10 dígitos
+                </p>
+
+                <label class="label">Fecha de nacimiento</label>
+                <input type="date" name="fecha_nacimiento" value="{{ datos.get('fecha_nacimiento', '') }}"
+                    class="input input-secondary validator w-full" required min="1900-01-01"
+                    max="{{ fecha_max_nacimiento }}" title="Debes ser mayor de edad" />
+                <p class="validator-hint text-error text-xs">
+                    Debes ser mayor de edad (18 años o más)
                 </p>
 
                 {% if session['rol'] == 'Usuario' %}
